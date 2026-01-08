@@ -38,7 +38,7 @@
 
 #define TINYOBJLOADER_IMPLEMENTATION
 // TINYOBJLOADER_USE_MAPBOX_EARCUT: Enable better triangulation. Requires C++11
-//#define TINYOBJLOADER_USE_MAPBOX_EARCUT
+// #define TINYOBJLOADER_USE_MAPBOX_EARCUT
 #include "tiny_obj_loader.h"
 
 #include "trackball.h"
@@ -51,13 +51,17 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
 #ifdef __clang__
 #pragma clang diagnostic pop
 #endif
 
 #ifdef _WIN32
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 #include <windows.h>
 
@@ -82,21 +86,26 @@ extern "C" {
 #endif
 #endif
 
-typedef void (*ImGuiDemoMarkerCallback0)(const char* file, int line, const char* section, void* user_data);
-extern ImGuiDemoMarkerCallback0      GImGuiDemoMarkerCallback0;
-extern void*                        GImGuiDemoMarkerCallbackUserData0;
-ImGuiDemoMarkerCallback0             GImGuiDemoMarkerCallback0 = NULL;
-void*                               GImGuiDemoMarkerCallbackUserData0 = NULL;
-#define IMGUI_DEMO_MARKER(section)  do { if (GImGuiDemoMarkerCallback0 != NULL) GImGuiDemoMarkerCallback0(__FILE__, __LINE__, section, GImGuiDemoMarkerCallbackUserData0); } while (0)
+typedef void (*ImGuiDemoMarkerCallback0)(const char *file, int line, const char *section, void *user_data);
+extern ImGuiDemoMarkerCallback0 GImGuiDemoMarkerCallback0;
+extern void *GImGuiDemoMarkerCallbackUserData0;
+ImGuiDemoMarkerCallback0 GImGuiDemoMarkerCallback0 = NULL;
+void *GImGuiDemoMarkerCallbackUserData0 = NULL;
+#define IMGUI_DEMO_MARKER(section)                                                               \
+  do                                                                                             \
+  {                                                                                              \
+    if (GImGuiDemoMarkerCallback0 != NULL)                                                       \
+      GImGuiDemoMarkerCallback0(__FILE__, __LINE__, section, GImGuiDemoMarkerCallbackUserData0); \
+  } while (0)
 
-std::vector<SolverBase*> solvers{
-  dynamic_cast<SolverBase*>(new LoopSubdivision::LoopSolver()),
-  dynamic_cast<SolverBase*>(new root3Subdivision::Root3Solver()),
-  dynamic_cast<SolverBase*>(new MeshOptimize::meshOptimSolver())
-};
+std::vector<SolverBase *> solvers{
+    dynamic_cast<SolverBase *>(new LoopSubdivision::LoopSolver()),
+    dynamic_cast<SolverBase *>(new root3Subdivision::Root3Solver()),
+    dynamic_cast<SolverBase *>(new MeshOptimize::meshOptimSolver())};
 
-class timerutil {
- public:
+class timerutil
+{
+public:
 #ifdef _WIN32
   typedef DWORD time_t;
 
@@ -119,20 +128,23 @@ class timerutil {
   void end() { gettimeofday(tv + 1, &tz); }
 
   time_t sec() { return (time_t)(tv[1].tv_sec - tv[0].tv_sec); }
-  time_t msec() {
+  time_t msec()
+  {
     return this->sec() * 1000 +
            (time_t)((tv[1].tv_usec - tv[0].tv_usec) / 1000);
   }
-  time_t usec() {
+  time_t usec()
+  {
     return this->sec() * 1000000 + (time_t)(tv[1].tv_usec - tv[0].tv_usec);
   }
-  time_t current() {
+  time_t current()
+  {
     struct timeval t;
     gettimeofday(&t, NULL);
     return (time_t)(t.tv_sec * 1000 + t.tv_usec);
   }
 
-#else  // C timer
+#else // C timer
   // using namespace std;
   typedef clock_t time_t;
 
@@ -147,7 +159,7 @@ class timerutil {
 #endif
 #endif
 
- private:
+private:
 #ifdef _WIN32
   DWORD t_[2];
 #else
@@ -160,8 +172,9 @@ class timerutil {
 #endif
 };
 
-typedef struct {
-  GLuint vb_id;  // vertex buffer id
+typedef struct
+{
+  GLuint vb_id; // vertex buffer id
   int numTriangles;
   size_t material_id;
 } DrawObject;
@@ -181,36 +194,44 @@ float eye[3], lookat[3], up[3];
 bool g_show_wire = true;
 bool g_cull_face = false;
 
-GLFWwindow* window;
+GLFWwindow *window;
 
-static std::string GetBaseDir(const std::string& filepath) {
+static std::string GetBaseDir(const std::string &filepath)
+{
   if (filepath.find_last_of("/\\") != std::string::npos)
     return filepath.substr(0, filepath.find_last_of("/\\"));
   return "";
 }
 
-static bool FileExists(const std::string& abs_filename) {
+static bool FileExists(const std::string &abs_filename)
+{
   bool ret;
-  FILE* fp = fopen(abs_filename.c_str(), "rb");
-  if (fp) {
+  FILE *fp = fopen(abs_filename.c_str(), "rb");
+  if (fp)
+  {
     ret = true;
     fclose(fp);
-  } else {
+  }
+  else
+  {
     ret = false;
   }
 
   return ret;
 }
 
-static void CheckErrors(std::string desc) {
+static void CheckErrors(std::string desc)
+{
   GLenum e = glGetError();
-  if (e != GL_NO_ERROR) {
+  if (e != GL_NO_ERROR)
+  {
     fprintf(stderr, "OpenGL error in \"%s\": %d (%d)\n", desc.c_str(), e, e);
     exit(20);
   }
 }
 
-static void CalcNormal(float N[3], float v0[3], float v1[3], float v2[3]) {
+static void CalcNormal(float N[3], float v0[3], float v1[3], float v2[3])
+{
   float v10[3];
   v10[0] = v1[0] - v0[0];
   v10[1] = v1[1] - v0[1];
@@ -226,7 +247,8 @@ static void CalcNormal(float N[3], float v0[3], float v1[3], float v2[3]) {
   N[2] = v10[0] * v20[1] - v10[1] * v20[0];
 
   float len2 = N[0] * N[0] + N[1] * N[1] + N[2] * N[2];
-  if (len2 > 0.0f) {
+  if (len2 > 0.0f)
+  {
     float len = sqrtf(len2);
 
     N[0] /= len;
@@ -235,263 +257,294 @@ static void CalcNormal(float N[3], float v0[3], float v1[3], float v2[3]) {
   }
 }
 
-namespace  // Local utility functions
+namespace // Local utility functions
 {
-struct vec3 {
-  float v[3];
-  vec3() {
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = 0.0f;
-  }
-};
-
-void normalizeVector(vec3 &v) {
-  float len2 = v.v[0] * v.v[0] + v.v[1] * v.v[1] + v.v[2] * v.v[2];
-  if (len2 > 0.0f) {
-    float len = sqrtf(len2);
-
-    v.v[0] /= len;
-    v.v[1] /= len;
-    v.v[2] /= len;
-  }
-}
-
-/*
-  There are 2 approaches here to automatically generating vertex normals. The
-  old approach (computeSmoothingNormals) doesn't handle multiple smoothing
-  groups properly, as it effectively merges all smoothing groups present in the
-  OBJ file into a single group. However, it can be useful when the OBJ file
-  contains vertex normals which you want to use, but is missing some, as it
-  will attempt to fill in the missing normals without generating new shapes.
-
-  The new approach (computeSmoothingShapes, computeAllSmoothingNormals) handles
-  multiple smoothing groups but is a bit more complicated, as handling this
-  correctly requires potentially generating new vertices (and hence shapes).
-  In general, the new approach is most useful if your OBJ file is missing
-  vertex normals entirely, and instead relies on smoothing groups to correctly
-  generate them as a pre-process. That said, it can be used to reliably
-  generate vertex normals in the general case. If you want to always generate
-  normals in this way, simply force set regen_all_normals to true below. By
-  default, it's only true when there are no vertex normals present. One other
-  thing to keep in mind is that the statistics printed apply to the model
-  *prior* to shape regeneration, so you'd need to print them again if you want
-  to see the new statistics.
-
-  TODO(syoyo): import computeSmoothingShapes and computeAllSmoothingNormals to
-  tinyobjloader as utility functions.
-*/
-
-// Check if `mesh_t` contains smoothing group id.
-bool hasSmoothingGroup(const tinyobj::shape_t& shape)
-{
-  for (size_t i = 0; i < shape.mesh.smoothing_group_ids.size(); i++) {
-    if (shape.mesh.smoothing_group_ids[i] > 0) {
-      return true;
+  struct vec3
+  {
+    float v[3];
+    vec3()
+    {
+      v[0] = 0.0f;
+      v[1] = 0.0f;
+      v[2] = 0.0f;
     }
-  }
-  return false;
-}
+  };
 
-void computeSmoothingNormals(const tinyobj::attrib_t& attrib, const tinyobj::shape_t& shape,
-                             std::map<int, vec3>& smoothVertexNormals) {
-  smoothVertexNormals.clear();
-  std::map<int, vec3>::iterator iter;
+  void normalizeVector(vec3 &v)
+  {
+    float len2 = v.v[0] * v.v[0] + v.v[1] * v.v[1] + v.v[2] * v.v[2];
+    if (len2 > 0.0f)
+    {
+      float len = sqrtf(len2);
 
-  for (size_t f = 0; f < shape.mesh.indices.size() / 3; f++) {
-    // Get the three indexes of the face (all faces are triangular)
-    tinyobj::index_t idx0 = shape.mesh.indices[3 * f + 0];
-    tinyobj::index_t idx1 = shape.mesh.indices[3 * f + 1];
-    tinyobj::index_t idx2 = shape.mesh.indices[3 * f + 2];
-
-    // Get the three vertex indexes and coordinates
-    int vi[3];      // indexes
-    float v[3][3];  // coordinates
-
-    for (int k = 0; k < 3; k++) {
-      vi[0] = idx0.vertex_index;
-      vi[1] = idx1.vertex_index;
-      vi[2] = idx2.vertex_index;
-      assert(vi[0] >= 0);
-      assert(vi[1] >= 0);
-      assert(vi[2] >= 0);
-
-      v[0][k] = attrib.vertices[3 * vi[0] + k];
-      v[1][k] = attrib.vertices[3 * vi[1] + k];
-      v[2][k] = attrib.vertices[3 * vi[2] + k];
-    }
-
-    // Compute the normal of the face
-    float normal[3];
-    CalcNormal(normal, v[0], v[1], v[2]);
-
-    // Add the normal to the three vertexes
-    for (size_t i = 0; i < 3; ++i) {
-      iter = smoothVertexNormals.find(vi[i]);
-      if (iter != smoothVertexNormals.end()) {
-        // add
-        iter->second.v[0] += normal[0];
-        iter->second.v[1] += normal[1];
-        iter->second.v[2] += normal[2];
-      } else {
-        smoothVertexNormals[vi[i]].v[0] = normal[0];
-        smoothVertexNormals[vi[i]].v[1] = normal[1];
-        smoothVertexNormals[vi[i]].v[2] = normal[2];
-      }
-    }
-
-  }  // f
-
-  // Normalize the normals, that is, make them unit vectors
-  for (iter = smoothVertexNormals.begin(); iter != smoothVertexNormals.end();
-       iter++) {
-    normalizeVector(iter->second);
-  }
-
-}  // computeSmoothingNormals
-
-static void computeAllSmoothingNormals(tinyobj::attrib_t& attrib,
-                                       std::vector<tinyobj::shape_t>& shapes) {
-  vec3 p[3];
-  for (size_t s = 0, slen = shapes.size(); s < slen; ++s) {
-    const tinyobj::shape_t& shape(shapes[s]);
-    size_t facecount = shape.mesh.num_face_vertices.size();
-    assert(shape.mesh.smoothing_group_ids.size());
-
-    for (size_t f = 0, flen = facecount; f < flen; ++f) {
-      for (unsigned int v = 0; v < 3; ++v) {
-        tinyobj::index_t idx = shape.mesh.indices[3*f + v];
-        assert(idx.vertex_index != -1);
-        p[v].v[0] = attrib.vertices[3*idx.vertex_index  ];
-        p[v].v[1] = attrib.vertices[3*idx.vertex_index+1];
-        p[v].v[2] = attrib.vertices[3*idx.vertex_index+2];
-      }
-
-      // cross(p[1] - p[0], p[2] - p[0])
-      float nx = (p[1].v[1] - p[0].v[1]) * (p[2].v[2] - p[0].v[2]) -
-                 (p[1].v[2] - p[0].v[2]) * (p[2].v[1] - p[0].v[1]);
-      float ny = (p[1].v[2] - p[0].v[2]) * (p[2].v[0] - p[0].v[0]) -
-                 (p[1].v[0] - p[0].v[0]) * (p[2].v[2] - p[0].v[2]);
-      float nz = (p[1].v[0] - p[0].v[0]) * (p[2].v[1] - p[0].v[1]) -
-                 (p[1].v[1] - p[0].v[1]) * (p[2].v[0] - p[0].v[0]);
-
-      // Don't normalize here.
-      for (unsigned int v = 0; v < 3; ++v) {
-        tinyobj::index_t idx = shape.mesh.indices[3*f + v];
-        attrib.normals[3*idx.normal_index  ] += nx;
-        attrib.normals[3*idx.normal_index+1] += ny;
-        attrib.normals[3*idx.normal_index+2] += nz;
-      }
+      v.v[0] /= len;
+      v.v[1] /= len;
+      v.v[2] /= len;
     }
   }
 
-  assert(attrib.normals.size() % 3 == 0);
-  for (size_t i = 0, nlen = attrib.normals.size() / 3; i < nlen; ++i) {
-    tinyobj::real_t& nx = attrib.normals[3*i  ];
-    tinyobj::real_t& ny = attrib.normals[3*i+1];
-    tinyobj::real_t& nz = attrib.normals[3*i+2];
-    tinyobj::real_t len = sqrtf(nx*nx + ny*ny + nz*nz);
-    tinyobj::real_t scale = len == 0 ? 0 : 1 / len;
-    nx *= scale;
-    ny *= scale;
-    nz *= scale;
-  }
-}
+  /*
+    There are 2 approaches here to automatically generating vertex normals. The
+    old approach (computeSmoothingNormals) doesn't handle multiple smoothing
+    groups properly, as it effectively merges all smoothing groups present in the
+    OBJ file into a single group. However, it can be useful when the OBJ file
+    contains vertex normals which you want to use, but is missing some, as it
+    will attempt to fill in the missing normals without generating new shapes.
 
-static void computeSmoothingShape(tinyobj::attrib_t& inattrib, tinyobj::shape_t& inshape,
-                                  std::vector<std::pair<unsigned int, unsigned int>>& sortedids,
-                                  unsigned int idbegin, unsigned int idend,
-                                  std::vector<tinyobj::shape_t>& outshapes,
-                                  tinyobj::attrib_t& outattrib) {
-  unsigned int sgroupid = sortedids[idbegin].first;
-  bool hasmaterials = inshape.mesh.material_ids.size();
-  // Make a new shape from the set of faces in the range [idbegin, idend).
-  outshapes.emplace_back();
-  tinyobj::shape_t& outshape = outshapes.back();
-  outshape.name = inshape.name;
-  // Skip lines and points.
+    The new approach (computeSmoothingShapes, computeAllSmoothingNormals) handles
+    multiple smoothing groups but is a bit more complicated, as handling this
+    correctly requires potentially generating new vertices (and hence shapes).
+    In general, the new approach is most useful if your OBJ file is missing
+    vertex normals entirely, and instead relies on smoothing groups to correctly
+    generate them as a pre-process. That said, it can be used to reliably
+    generate vertex normals in the general case. If you want to always generate
+    normals in this way, simply force set regen_all_normals to true below. By
+    default, it's only true when there are no vertex normals present. One other
+    thing to keep in mind is that the statistics printed apply to the model
+    *prior* to shape regeneration, so you'd need to print them again if you want
+    to see the new statistics.
 
-  std::unordered_map<unsigned int, unsigned int> remap;
-  for (unsigned int id = idbegin; id < idend; ++id) {
-    unsigned int face = sortedids[id].second;
+    TODO(syoyo): import computeSmoothingShapes and computeAllSmoothingNormals to
+    tinyobjloader as utility functions.
+  */
 
-    outshape.mesh.num_face_vertices.push_back(3); // always triangles
-    if (hasmaterials)
-      outshape.mesh.material_ids.push_back(inshape.mesh.material_ids[face]);
-    outshape.mesh.smoothing_group_ids.push_back(sgroupid);
-    // Skip tags.
-
-    for (unsigned int v = 0; v < 3; ++v) {
-      tinyobj::index_t inidx = inshape.mesh.indices[3*face + v], outidx;
-      assert(inidx.vertex_index != -1);
-      auto iter = remap.find(inidx.vertex_index);
-      // Smooth group 0 disables smoothing so no shared vertices in that case.
-      if (sgroupid && iter != remap.end()) {
-        outidx.vertex_index = (*iter).second;
-        outidx.normal_index = outidx.vertex_index;
-        outidx.texcoord_index = (inidx.texcoord_index == -1) ? -1 : outidx.vertex_index;
+  // Check if `mesh_t` contains smoothing group id.
+  bool hasSmoothingGroup(const tinyobj::shape_t &shape)
+  {
+    for (size_t i = 0; i < shape.mesh.smoothing_group_ids.size(); i++)
+    {
+      if (shape.mesh.smoothing_group_ids[i] > 0)
+      {
+        return true;
       }
-      else {
-        assert(outattrib.vertices.size() % 3 == 0);
-        unsigned int offset = static_cast<unsigned int>(outattrib.vertices.size() / 3);
-        outidx.vertex_index = outidx.normal_index = offset;
-        outidx.texcoord_index = (inidx.texcoord_index == -1) ? -1 : offset;
-        outattrib.vertices.push_back(inattrib.vertices[3*inidx.vertex_index  ]);
-        outattrib.vertices.push_back(inattrib.vertices[3*inidx.vertex_index+1]);
-        outattrib.vertices.push_back(inattrib.vertices[3*inidx.vertex_index+2]);
-        outattrib.normals.push_back(0.0f);
-        outattrib.normals.push_back(0.0f);
-        outattrib.normals.push_back(0.0f);
-        if (inidx.texcoord_index != -1) {
-          outattrib.texcoords.push_back(inattrib.texcoords[2*inidx.texcoord_index  ]);
-          outattrib.texcoords.push_back(inattrib.texcoords[2*inidx.texcoord_index+1]);
+    }
+    return false;
+  }
+
+  void computeSmoothingNormals(const tinyobj::attrib_t &attrib, const tinyobj::shape_t &shape,
+                               std::map<int, vec3> &smoothVertexNormals)
+  {
+    smoothVertexNormals.clear();
+    std::map<int, vec3>::iterator iter;
+
+    for (size_t f = 0; f < shape.mesh.indices.size() / 3; f++)
+    {
+      // Get the three indexes of the face (all faces are triangular)
+      tinyobj::index_t idx0 = shape.mesh.indices[3 * f + 0];
+      tinyobj::index_t idx1 = shape.mesh.indices[3 * f + 1];
+      tinyobj::index_t idx2 = shape.mesh.indices[3 * f + 2];
+
+      // Get the three vertex indexes and coordinates
+      int vi[3];     // indexes
+      float v[3][3]; // coordinates
+
+      for (int k = 0; k < 3; k++)
+      {
+        vi[0] = idx0.vertex_index;
+        vi[1] = idx1.vertex_index;
+        vi[2] = idx2.vertex_index;
+        assert(vi[0] >= 0);
+        assert(vi[1] >= 0);
+        assert(vi[2] >= 0);
+
+        v[0][k] = attrib.vertices[3 * vi[0] + k];
+        v[1][k] = attrib.vertices[3 * vi[1] + k];
+        v[2][k] = attrib.vertices[3 * vi[2] + k];
+      }
+
+      // Compute the normal of the face
+      float normal[3];
+      CalcNormal(normal, v[0], v[1], v[2]);
+
+      // Add the normal to the three vertexes
+      for (size_t i = 0; i < 3; ++i)
+      {
+        iter = smoothVertexNormals.find(vi[i]);
+        if (iter != smoothVertexNormals.end())
+        {
+          // add
+          iter->second.v[0] += normal[0];
+          iter->second.v[1] += normal[1];
+          iter->second.v[2] += normal[2];
         }
-        remap[inidx.vertex_index] = offset;
+        else
+        {
+          smoothVertexNormals[vi[i]].v[0] = normal[0];
+          smoothVertexNormals[vi[i]].v[1] = normal[1];
+          smoothVertexNormals[vi[i]].v[2] = normal[2];
+        }
       }
-      outshape.mesh.indices.push_back(outidx);
+
+    } // f
+
+    // Normalize the normals, that is, make them unit vectors
+    for (iter = smoothVertexNormals.begin(); iter != smoothVertexNormals.end();
+         iter++)
+    {
+      normalizeVector(iter->second);
+    }
+
+  } // computeSmoothingNormals
+
+  static void computeAllSmoothingNormals(tinyobj::attrib_t &attrib,
+                                         std::vector<tinyobj::shape_t> &shapes)
+  {
+    vec3 p[3];
+    for (size_t s = 0, slen = shapes.size(); s < slen; ++s)
+    {
+      const tinyobj::shape_t &shape(shapes[s]);
+      size_t facecount = shape.mesh.num_face_vertices.size();
+      assert(shape.mesh.smoothing_group_ids.size());
+
+      for (size_t f = 0, flen = facecount; f < flen; ++f)
+      {
+        for (unsigned int v = 0; v < 3; ++v)
+        {
+          tinyobj::index_t idx = shape.mesh.indices[3 * f + v];
+          assert(idx.vertex_index != -1);
+          p[v].v[0] = attrib.vertices[3 * idx.vertex_index];
+          p[v].v[1] = attrib.vertices[3 * idx.vertex_index + 1];
+          p[v].v[2] = attrib.vertices[3 * idx.vertex_index + 2];
+        }
+
+        // cross(p[1] - p[0], p[2] - p[0])
+        float nx = (p[1].v[1] - p[0].v[1]) * (p[2].v[2] - p[0].v[2]) -
+                   (p[1].v[2] - p[0].v[2]) * (p[2].v[1] - p[0].v[1]);
+        float ny = (p[1].v[2] - p[0].v[2]) * (p[2].v[0] - p[0].v[0]) -
+                   (p[1].v[0] - p[0].v[0]) * (p[2].v[2] - p[0].v[2]);
+        float nz = (p[1].v[0] - p[0].v[0]) * (p[2].v[1] - p[0].v[1]) -
+                   (p[1].v[1] - p[0].v[1]) * (p[2].v[0] - p[0].v[0]);
+
+        // Don't normalize here.
+        for (unsigned int v = 0; v < 3; ++v)
+        {
+          tinyobj::index_t idx = shape.mesh.indices[3 * f + v];
+          attrib.normals[3 * idx.normal_index] += nx;
+          attrib.normals[3 * idx.normal_index + 1] += ny;
+          attrib.normals[3 * idx.normal_index + 2] += nz;
+        }
+      }
+    }
+
+    assert(attrib.normals.size() % 3 == 0);
+    for (size_t i = 0, nlen = attrib.normals.size() / 3; i < nlen; ++i)
+    {
+      tinyobj::real_t &nx = attrib.normals[3 * i];
+      tinyobj::real_t &ny = attrib.normals[3 * i + 1];
+      tinyobj::real_t &nz = attrib.normals[3 * i + 2];
+      tinyobj::real_t len = sqrtf(nx * nx + ny * ny + nz * nz);
+      tinyobj::real_t scale = len == 0 ? 0 : 1 / len;
+      nx *= scale;
+      ny *= scale;
+      nz *= scale;
     }
   }
-}
 
-static void computeSmoothingShapes(tinyobj::attrib_t &inattrib,
-                                   std::vector<tinyobj::shape_t>& inshapes,
-                                   std::vector<tinyobj::shape_t>& outshapes,
-                                   tinyobj::attrib_t& outattrib) {
-  for (size_t s = 0, slen = inshapes.size() ; s < slen; ++s) {
-    tinyobj::shape_t& inshape = inshapes[s];
+  static void computeSmoothingShape(tinyobj::attrib_t &inattrib, tinyobj::shape_t &inshape,
+                                    std::vector<std::pair<unsigned int, unsigned int>> &sortedids,
+                                    unsigned int idbegin, unsigned int idend,
+                                    std::vector<tinyobj::shape_t> &outshapes,
+                                    tinyobj::attrib_t &outattrib)
+  {
+    unsigned int sgroupid = sortedids[idbegin].first;
+    bool hasmaterials = inshape.mesh.material_ids.size();
+    // Make a new shape from the set of faces in the range [idbegin, idend).
+    outshapes.emplace_back();
+    tinyobj::shape_t &outshape = outshapes.back();
+    outshape.name = inshape.name;
+    // Skip lines and points.
 
-    unsigned int numfaces = static_cast<unsigned int>(inshape.mesh.smoothing_group_ids.size());
-    assert(numfaces);
-    std::vector<std::pair<unsigned int,unsigned int>> sortedids(numfaces);
-    for (unsigned int i = 0; i < numfaces; ++i)
-      sortedids[i] = std::make_pair(inshape.mesh.smoothing_group_ids[i], i);
-    sort(sortedids.begin(), sortedids.end());
+    std::unordered_map<unsigned int, unsigned int> remap;
+    for (unsigned int id = idbegin; id < idend; ++id)
+    {
+      unsigned int face = sortedids[id].second;
 
-    unsigned int activeid = sortedids[0].first;
-    unsigned int id = activeid, idbegin = 0, idend = 0;
-    // Faces are now bundled by smoothing group id, create shapes from these.
-    while (idbegin < numfaces) {
-      while (activeid == id && ++idend < numfaces)
-        id = sortedids[idend].first;
-      computeSmoothingShape(inattrib, inshape, sortedids, idbegin, idend,
-                            outshapes, outattrib);
-      activeid = id;
-      idbegin = idend;
+      outshape.mesh.num_face_vertices.push_back(3); // always triangles
+      if (hasmaterials)
+        outshape.mesh.material_ids.push_back(inshape.mesh.material_ids[face]);
+      outshape.mesh.smoothing_group_ids.push_back(sgroupid);
+      // Skip tags.
+
+      for (unsigned int v = 0; v < 3; ++v)
+      {
+        tinyobj::index_t inidx = inshape.mesh.indices[3 * face + v], outidx;
+        assert(inidx.vertex_index != -1);
+        auto iter = remap.find(inidx.vertex_index);
+        // Smooth group 0 disables smoothing so no shared vertices in that case.
+        if (sgroupid && iter != remap.end())
+        {
+          outidx.vertex_index = (*iter).second;
+          outidx.normal_index = outidx.vertex_index;
+          outidx.texcoord_index = (inidx.texcoord_index == -1) ? -1 : outidx.vertex_index;
+        }
+        else
+        {
+          assert(outattrib.vertices.size() % 3 == 0);
+          unsigned int offset = static_cast<unsigned int>(outattrib.vertices.size() / 3);
+          outidx.vertex_index = outidx.normal_index = offset;
+          outidx.texcoord_index = (inidx.texcoord_index == -1) ? -1 : offset;
+          outattrib.vertices.push_back(inattrib.vertices[3 * inidx.vertex_index]);
+          outattrib.vertices.push_back(inattrib.vertices[3 * inidx.vertex_index + 1]);
+          outattrib.vertices.push_back(inattrib.vertices[3 * inidx.vertex_index + 2]);
+          outattrib.normals.push_back(0.0f);
+          outattrib.normals.push_back(0.0f);
+          outattrib.normals.push_back(0.0f);
+          if (inidx.texcoord_index != -1)
+          {
+            outattrib.texcoords.push_back(inattrib.texcoords[2 * inidx.texcoord_index]);
+            outattrib.texcoords.push_back(inattrib.texcoords[2 * inidx.texcoord_index + 1]);
+          }
+          remap[inidx.vertex_index] = offset;
+        }
+        outshape.mesh.indices.push_back(outidx);
+      }
     }
   }
-}
 
-}  // namespace
+  static void computeSmoothingShapes(tinyobj::attrib_t &inattrib,
+                                     std::vector<tinyobj::shape_t> &inshapes,
+                                     std::vector<tinyobj::shape_t> &outshapes,
+                                     tinyobj::attrib_t &outattrib)
+  {
+    for (size_t s = 0, slen = inshapes.size(); s < slen; ++s)
+    {
+      tinyobj::shape_t &inshape = inshapes[s];
+
+      unsigned int numfaces = static_cast<unsigned int>(inshape.mesh.smoothing_group_ids.size());
+      assert(numfaces);
+      std::vector<std::pair<unsigned int, unsigned int>> sortedids(numfaces);
+      for (unsigned int i = 0; i < numfaces; ++i)
+        sortedids[i] = std::make_pair(inshape.mesh.smoothing_group_ids[i], i);
+      sort(sortedids.begin(), sortedids.end());
+
+      unsigned int activeid = sortedids[0].first;
+      unsigned int id = activeid, idbegin = 0, idend = 0;
+      // Faces are now bundled by smoothing group id, create shapes from these.
+      while (idbegin < numfaces)
+      {
+        while (activeid == id && ++idend < numfaces)
+          id = sortedids[idend].first;
+        computeSmoothingShape(inattrib, inshape, sortedids, idbegin, idend,
+                              outshapes, outattrib);
+        activeid = id;
+        idbegin = idend;
+      }
+    }
+  }
+
+} // namespace
 
 static bool LoadObjAndConvert(float bmin[3], float bmax[3],
-                              std::vector<DrawObject>* drawObjects,
-                              std::vector<tinyobj::material_t>& materials,
-                              std::map<std::string, GLuint>& textures,
-                              const char* filename) {
+                              std::vector<DrawObject> *drawObjects,
+                              std::vector<tinyobj::material_t> &materials,
+                              std::map<std::string, GLuint> &textures,
+                              const char *filename)
+{
   return true;
 }
 
-static void reshapeFunc(GLFWwindow* window, int w, int h) {
+static void reshapeFunc(GLFWwindow *window, int w, int h)
+{
   int fb_w, fb_h;
   // Get actual framebuffer size.
   glfwGetFramebufferSize(window, &fb_w, &fb_h);
@@ -507,12 +560,14 @@ static void reshapeFunc(GLFWwindow* window, int w, int h) {
   height = h;
 }
 
-static void keyboardFunc(GLFWwindow* window, int key, int scancode, int action,
-                         int mods) {
+static void keyboardFunc(GLFWwindow *window, int key, int scancode, int action,
+                         int mods)
+{
   (void)window;
   (void)scancode;
   (void)mods;
-  if (action == GLFW_PRESS || action == GLFW_REPEAT) {
+  if (action == GLFW_PRESS || action == GLFW_REPEAT)
+  {
     // Move camera
     float mv_x = 0, mv_y = 0, mv_z = 0;
     if (key == GLFW_KEY_K)
@@ -529,16 +584,19 @@ static void keyboardFunc(GLFWwindow* window, int key, int scancode, int action,
       mv_z += -1;
     // camera.move(mv_x * 0.05, mv_y * 0.05, mv_z * 0.05);
     // Close window
-    if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE) {
+    if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
+    {
       glfwSetWindowShouldClose(window, GL_TRUE);
     }
 
-    if (key == GLFW_KEY_W) {
+    if (key == GLFW_KEY_W)
+    {
       // toggle wireframe
       g_show_wire = !g_show_wire;
     }
 
-    if (key == GLFW_KEY_C) {
+    if (key == GLFW_KEY_C)
+    {
       // cull option
       g_cull_face = !g_cull_face;
     }
@@ -547,51 +605,70 @@ static void keyboardFunc(GLFWwindow* window, int key, int scancode, int action,
   }
 }
 
-static void clickFunc(GLFWwindow* window, int button, int action, int mods) {
+static void clickFunc(GLFWwindow *window, int button, int action, int mods)
+{
   (void)window;
   (void)mods;
-  if (button == GLFW_MOUSE_BUTTON_LEFT) {
-    if (action == GLFW_PRESS) {
+  if (button == GLFW_MOUSE_BUTTON_LEFT)
+  {
+    if (action == GLFW_PRESS)
+    {
       mouseLeftPressed = true;
       trackball(prev_quat, 0.0, 0.0, 0.0, 0.0);
-    } else if (action == GLFW_RELEASE) {
+    }
+    else if (action == GLFW_RELEASE)
+    {
       mouseLeftPressed = false;
     }
   }
-  if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-    if (action == GLFW_PRESS) {
+  if (button == GLFW_MOUSE_BUTTON_RIGHT)
+  {
+    if (action == GLFW_PRESS)
+    {
       mouseRightPressed = true;
-    } else if (action == GLFW_RELEASE) {
+    }
+    else if (action == GLFW_RELEASE)
+    {
       mouseRightPressed = false;
     }
   }
-  if (button == GLFW_MOUSE_BUTTON_MIDDLE) {
-    if (action == GLFW_PRESS) {
+  if (button == GLFW_MOUSE_BUTTON_MIDDLE)
+  {
+    if (action == GLFW_PRESS)
+    {
       mouseMiddlePressed = true;
-    } else if (action == GLFW_RELEASE) {
+    }
+    else if (action == GLFW_RELEASE)
+    {
       mouseMiddlePressed = false;
     }
   }
 }
 
-static void motionFunc(GLFWwindow* window, double mouse_x, double mouse_y) {
+static void motionFunc(GLFWwindow *window, double mouse_x, double mouse_y)
+{
   (void)window;
   float rotScale = 1.0f;
   float transScale = 2.0f;
 
-  if (mouseLeftPressed) {
+  if (mouseLeftPressed)
+  {
     trackball(prev_quat, rotScale * (2.0f * prevMouseX - width) / (float)width,
               rotScale * (height - 2.0f * prevMouseY) / (float)height,
               rotScale * (2.0f * mouse_x - width) / (float)width,
               rotScale * (height - 2.0f * mouse_y) / (float)height);
 
     add_quats(prev_quat, curr_quat, curr_quat);
-  } else if (mouseMiddlePressed) {
+  }
+  else if (mouseMiddlePressed)
+  {
     eye[0] -= transScale * (mouse_x - prevMouseX) / (float)width;
     lookat[0] -= transScale * (mouse_x - prevMouseX) / (float)width;
     eye[1] += transScale * (mouse_y - prevMouseY) / (float)height;
     lookat[1] += transScale * (mouse_y - prevMouseY) / (float)height;
-  } else if (mouseRightPressed) {
+  }
+  else if (mouseRightPressed)
+  {
     eye[2] += transScale * (mouse_y - prevMouseY) / (float)height;
     lookat[2] += transScale * (mouse_y - prevMouseY) / (float)height;
   }
@@ -608,22 +685,28 @@ static void scrollFunc(GLFWwindow *window, double xoffset, double yoffset)
   lookat[2] += transScale * yoffset;
 }
 
-static void Draw(const std::vector<DrawObject>& drawObjects,
-                 std::vector<tinyobj::material_t>& materials,
-                 std::map<std::string, GLuint>& textures) {
+static void Draw(const std::vector<DrawObject> &drawObjects,
+                 std::vector<tinyobj::material_t> &materials,
+                 std::map<std::string, GLuint> &textures)
+{
   glPolygonMode(GL_FRONT, GL_FILL);
-  if (g_cull_face) {
+  if (g_cull_face)
+  {
     glPolygonMode(GL_BACK, GL_LINE);
-  } else {
+  }
+  else
+  {
     glPolygonMode(GL_BACK, GL_FILL);
   }
 
   glEnable(GL_POLYGON_OFFSET_FILL);
   glPolygonOffset(1.0, 1.0);
   GLsizei stride = (3 + 3 + 3 + 2) * sizeof(float);
-  for (size_t i = 0; i < drawObjects.size(); i++) {
+  for (size_t i = 0; i < drawObjects.size(); i++)
+  {
     DrawObject o = drawObjects[i];
-    if (o.vb_id < 1) {
+    if (o.vb_id < 1)
+    {
       continue;
     }
 
@@ -634,16 +717,18 @@ static void Draw(const std::vector<DrawObject>& drawObjects,
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
 
     glBindTexture(GL_TEXTURE_2D, 0);
-    if ((o.material_id < materials.size())) {
+    if ((o.material_id < materials.size()))
+    {
       std::string diffuse_texname = materials[o.material_id].diffuse_texname;
-      if (textures.find(diffuse_texname) != textures.end()) {
+      if (textures.find(diffuse_texname) != textures.end())
+      {
         glBindTexture(GL_TEXTURE_2D, textures[diffuse_texname]);
       }
     }
-    glVertexPointer(3, GL_FLOAT, stride, (const void*)0);
-    glNormalPointer(GL_FLOAT, stride, (const void*)(sizeof(float) * 3));
-    glColorPointer(3, GL_FLOAT, stride, (const void*)(sizeof(float) * 6));
-    glTexCoordPointer(2, GL_FLOAT, stride, (const void*)(sizeof(float) * 9));
+    glVertexPointer(3, GL_FLOAT, stride, (const void *)0);
+    glNormalPointer(GL_FLOAT, stride, (const void *)(sizeof(float) * 3));
+    glColorPointer(3, GL_FLOAT, stride, (const void *)(sizeof(float) * 6));
+    glTexCoordPointer(2, GL_FLOAT, stride, (const void *)(sizeof(float) * 9));
 
     glDrawArrays(GL_TRIANGLES, 0, 3 * o.numTriangles);
     CheckErrors("drawarrays");
@@ -651,15 +736,18 @@ static void Draw(const std::vector<DrawObject>& drawObjects,
   }
 
   // draw wireframe
-  if (g_show_wire) {
+  if (g_show_wire)
+  {
     glDisable(GL_POLYGON_OFFSET_FILL);
     glPolygonMode(GL_FRONT, GL_LINE);
     glPolygonMode(GL_BACK, GL_LINE);
 
     glColor3f(0.0f, 0.0f, 0.4f);
-    for (size_t i = 0; i < drawObjects.size(); i++) {
+    for (size_t i = 0; i < drawObjects.size(); i++)
+    {
       DrawObject o = drawObjects[i];
-      if (o.vb_id < 1) {
+      if (o.vb_id < 1)
+      {
         continue;
       }
 
@@ -668,10 +756,10 @@ static void Draw(const std::vector<DrawObject>& drawObjects,
       glEnableClientState(GL_NORMAL_ARRAY);
       glDisableClientState(GL_COLOR_ARRAY);
       glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-      glVertexPointer(3, GL_FLOAT, stride, (const void*)0);
-      glNormalPointer(GL_FLOAT, stride, (const void*)(sizeof(float) * 3));
-      glColorPointer(3, GL_FLOAT, stride, (const void*)(sizeof(float) * 6));
-      glTexCoordPointer(2, GL_FLOAT, stride, (const void*)(sizeof(float) * 9));
+      glVertexPointer(3, GL_FLOAT, stride, (const void *)0);
+      glNormalPointer(GL_FLOAT, stride, (const void *)(sizeof(float) * 3));
+      glColorPointer(3, GL_FLOAT, stride, (const void *)(sizeof(float) * 6));
+      glTexCoordPointer(2, GL_FLOAT, stride, (const void *)(sizeof(float) * 9));
 
       glDrawArrays(GL_TRIANGLES, 0, 3 * o.numTriangles);
       CheckErrors("drawarrays");
@@ -679,7 +767,8 @@ static void Draw(const std::vector<DrawObject>& drawObjects,
   }
 }
 
-static void Init() {
+static void Init()
+{
   trackball(curr_quat, 0, 0, 0, 0);
 
   eye[0] = 0.0f;
@@ -695,28 +784,53 @@ static void Init() {
   up[2] = 0.0f;
 }
 
-ImPlotPoint SinewaveGetter(int i, void* data) {
-    float f = *(float*)data;
-    return ImPlotPoint(i,sinf(f*i));
+void SaveScreenshot(GLFWwindow *window, const char *filename)
+{
+  int width, height;
+  glfwGetFramebufferSize(window, &width, &height);
+  int nrChannels = 3;
+  int stride = nrChannels * width;
+  stride += (stride % 4) ? (4 - stride % 4) : 0;
+
+  int bufferSize = stride * height;
+  std::vector<char> buffer(bufferSize);
+
+  glPixelStorei(GL_PACK_ALIGNMENT, 4);
+  glReadBuffer(GL_BACK);
+  glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, buffer.data());
+
+  stbi_flip_vertically_on_write(true);
+  stbi_write_png(filename, width, height, nrChannels, buffer.data(), stride);
+  std::cout << "Saved screenshot to " << filename << std::endl;
 }
 
-ImVec4 GetLastItemColor() {
-    ImPlotContext& gp = *GImPlot;
-    if (gp.PreviousItem)
-        return ImGui::ColorConvertU32ToFloat4(gp.PreviousItem->Color);
-    return ImVec4();
+ImPlotPoint SinewaveGetter(int i, void *data)
+{
+  float f = *(float *)data;
+  return ImPlotPoint(i, sinf(f * i));
 }
 
-int main(int argc, char** argv) {
+ImVec4 GetLastItemColor()
+{
+  ImPlotContext &gp = *GImPlot;
+  if (gp.PreviousItem)
+    return ImGui::ColorConvertU32ToFloat4(gp.PreviousItem->Color);
+  return ImVec4();
+}
+
+int main(int argc, char **argv)
+{
   Init();
 
-  if (!glfwInit()) {
+  if (!glfwInit())
+  {
     std::cerr << "Failed to initialize GLFW." << std::endl;
     return -1;
   }
 
   window = glfwCreateWindow(width, height, "Obj viewer", NULL, NULL);
-  if (window == NULL) {
+  if (window == NULL)
+  {
     std::cerr << "Failed to open GLFW window. " << std::endl;
     glfwTerminate();
     return 1;
@@ -724,7 +838,7 @@ int main(int argc, char** argv) {
 
   std::cout << "W : Toggle wireframe\n";
   std::cout << "C : Toggle face culling\n";
-  //std::cout << "K, J, H, L, P, N : Move camera\n";
+  // std::cout << "K, J, H, L, P, N : Move camera\n";
   std::cout << "Q, Esc : quit\n";
 
   glfwMakeContextCurrent(window);
@@ -738,7 +852,8 @@ int main(int argc, char** argv) {
   glfwSetScrollCallback(window, scrollFunc);
 
   glewExperimental = true;
-  if (glewInit() != GLEW_OK) {
+  if (glewInit() != GLEW_OK)
+  {
     std::cerr << "Failed to initialize GLEW." << std::endl;
     return -1;
   }
@@ -756,51 +871,47 @@ int main(int argc, char** argv) {
 
   tm.start();
 
-
-
   std::string warn;
   std::string err;
   std::string base_dir;
 
   int startIndex = gDrawObjects.size();
 
-  auto convertObj = [&](SolverBase *solver)->void {
+  auto convertObj = [&](SolverBase *solver) -> void
+  {
     std::cout << "enter function\n";
     if (solver)
     {
       solver->run(inattrib, inshapes);
     }
-    
 
 #ifndef NDEBUG
-  std::cout << "===info===\n";
-  std::cout << "vertices:\n";
-  for (int i = 0; i < inattrib.vertices.size(); i += 3)
-  {
-    std::cout << inattrib.vertices[i] << " " << inattrib.vertices[i+1] << " " << inattrib.vertices[i+2] << std::endl;
-  }
-  std::cout << "normals:\n";
-  for (int i = 0; i < inattrib.normals.size(); i += 3)
-    std::cout << inattrib.normals[i] << " " << inattrib.normals[i+1] << " " << inattrib.normals[i+2] << std::endl;
-  std::cout << "shapes:\n";
-  for (const tinyobj::shape_t &shape: inshapes)
-  {
-    std::cout << shape.name << std::endl;
-    int i = 0;
-    for (const tinyobj::index_t &index: shape.mesh.indices)
+    std::cout << "===info===\n";
+    std::cout << "vertices:\n";
+    for (int i = 0; i < inattrib.vertices.size(); i += 3)
     {
-      std::cout << index.vertex_index + 1 << " " << index.texcoord_index + 1 << " " << index.normal_index + 1 << "   ";
-      if (++i %3 == 0)
-        std::cout << std::endl;
+      std::cout << inattrib.vertices[i] << " " << inattrib.vertices[i + 1] << " " << inattrib.vertices[i + 2] << std::endl;
     }
-    for (const unsigned int &id: shape.mesh.smoothing_group_ids)
-      std::cout << id << " ";
-    std::cout << std::endl;
-  }
-  std::cout << "======\n";
+    std::cout << "normals:\n";
+    for (int i = 0; i < inattrib.normals.size(); i += 3)
+      std::cout << inattrib.normals[i] << " " << inattrib.normals[i + 1] << " " << inattrib.normals[i + 2] << std::endl;
+    std::cout << "shapes:\n";
+    for (const tinyobj::shape_t &shape : inshapes)
+    {
+      std::cout << shape.name << std::endl;
+      int i = 0;
+      for (const tinyobj::index_t &index : shape.mesh.indices)
+      {
+        std::cout << index.vertex_index + 1 << " " << index.texcoord_index + 1 << " " << index.normal_index + 1 << "   ";
+        if (++i % 3 == 0)
+          std::cout << std::endl;
+      }
+      for (const unsigned int &id : shape.mesh.smoothing_group_ids)
+        std::cout << id << " ";
+      std::cout << std::endl;
+    }
+    std::cout << "======\n";
 #endif
-
-
 
     tm.end();
 
@@ -821,308 +932,346 @@ int main(int argc, char** argv) {
     // Append `default` material
     materials.push_back(tinyobj::material_t());
 
-    for (size_t i = 0; i < materials.size(); i++) {
+    for (size_t i = 0; i < materials.size(); i++)
+    {
       printf("material[%d].diffuse_texname = %s\n", int(i),
-            materials[i].diffuse_texname.c_str());
+             materials[i].diffuse_texname.c_str());
     }
   };
 
-  auto drawCall = [&]()->void {
-
-  // Load diffuse textures
+  auto drawCall = [&]() -> void
   {
-    for (size_t m = 0; m < materials.size(); m++) {
-      tinyobj::material_t* mp = &materials[m];
+    // Load diffuse textures
+    {
+      for (size_t m = 0; m < materials.size(); m++)
+      {
+        tinyobj::material_t *mp = &materials[m];
 
-      if (mp->diffuse_texname.length() > 0) {
-        // Only load the texture if it is not already loaded
-        if (textures.find(mp->diffuse_texname) == textures.end()) {
-          GLuint texture_id;
-          int w, h;
-          int comp;
+        if (mp->diffuse_texname.length() > 0)
+        {
+          // Only load the texture if it is not already loaded
+          if (textures.find(mp->diffuse_texname) == textures.end())
+          {
+            GLuint texture_id;
+            int w, h;
+            int comp;
 
-          std::string texture_filename = mp->diffuse_texname;
-          if (!FileExists(texture_filename)) {
-            // Append base dir.
-            texture_filename = base_dir + mp->diffuse_texname;
-            if (!FileExists(texture_filename)) {
-              std::cerr << "Unable to find file: " << mp->diffuse_texname
+            std::string texture_filename = mp->diffuse_texname;
+            if (!FileExists(texture_filename))
+            {
+              // Append base dir.
+              texture_filename = base_dir + mp->diffuse_texname;
+              if (!FileExists(texture_filename))
+              {
+                std::cerr << "Unable to find file: " << mp->diffuse_texname
+                          << std::endl;
+                exit(1);
+              }
+            }
+
+            unsigned char *image =
+                stbi_load(texture_filename.c_str(), &w, &h, &comp, STBI_default);
+            if (!image)
+            {
+              std::cerr << "Unable to load texture: " << texture_filename
                         << std::endl;
               exit(1);
             }
-          }
+            std::cout << "Loaded texture: " << texture_filename << ", w = " << w
+                      << ", h = " << h << ", comp = " << comp << std::endl;
 
-          unsigned char* image =
-              stbi_load(texture_filename.c_str(), &w, &h, &comp, STBI_default);
-          if (!image) {
-            std::cerr << "Unable to load texture: " << texture_filename
-                      << std::endl;
-            exit(1);
+            glGenTextures(1, &texture_id);
+            glBindTexture(GL_TEXTURE_2D, texture_id);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            if (comp == 3)
+            {
+              glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB,
+                           GL_UNSIGNED_BYTE, image);
+            }
+            else if (comp == 4)
+            {
+              glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA,
+                           GL_UNSIGNED_BYTE, image);
+            }
+            else
+            {
+              assert(0); // TODO
+            }
+            glBindTexture(GL_TEXTURE_2D, 0);
+            stbi_image_free(image);
+            textures.insert(std::make_pair(mp->diffuse_texname, texture_id));
           }
-          std::cout << "Loaded texture: " << texture_filename << ", w = " << w
-                    << ", h = " << h << ", comp = " << comp << std::endl;
-
-          glGenTextures(1, &texture_id);
-          glBindTexture(GL_TEXTURE_2D, texture_id);
-          glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-          glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-          if (comp == 3) {
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB,
-                         GL_UNSIGNED_BYTE, image);
-          } else if (comp == 4) {
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA,
-                         GL_UNSIGNED_BYTE, image);
-          } else {
-            assert(0);  // TODO
-          }
-          glBindTexture(GL_TEXTURE_2D, 0);
-          stbi_image_free(image);
-          textures.insert(std::make_pair(mp->diffuse_texname, texture_id));
         }
       }
     }
-  }
 
-  bmin[0] = bmin[1] = bmin[2] = std::numeric_limits<float>::max();
-  bmax[0] = bmax[1] = bmax[2] = -std::numeric_limits<float>::max();
+    bmin[0] = bmin[1] = bmin[2] = std::numeric_limits<float>::max();
+    bmax[0] = bmax[1] = bmax[2] = -std::numeric_limits<float>::max();
 
-/*
-  bool regen_all_normals = inattrib.normals.size() == 0;
-  tinyobj::attrib_t outattrib;
-  std::vector<tinyobj::shape_t> outshapes;
-  if (regen_all_normals) {
-    computeSmoothingShapes(inattrib, inshapes, outshapes, outattrib);
-    computeAllSmoothingNormals(outattrib, outshapes);
-  }
-
-  std::vector<tinyobj::shape_t>& shapes = regen_all_normals ? outshapes : inshapes;
-  tinyobj::attrib_t& attrib = regen_all_normals ? outattrib : inattrib;*/
-  std::vector<tinyobj::shape_t> &shapes = inshapes;
-  tinyobj::attrib_t &attrib = inattrib;
-  bool regen_all_normals = false;
-
-  while (gDrawObjects.size()-startIndex < shapes.size())
-  {
-    gDrawObjects.emplace_back();
-    glGenBuffers(1, &gDrawObjects.back().vb_id);
-  }
-  for (int i = startIndex+shapes.size()-1; i < gDrawObjects.size(); ++i)
-  {
-    glDeleteBuffers(1, &gDrawObjects[i].vb_id);
-  }
-
-  {
-    for (size_t s = 0; s < shapes.size(); s++) {
-      DrawObject &o = gDrawObjects[startIndex+s];
-      std::vector<float> buffer;  // pos(3float), normal(3float), color(3float)
-
-      // Check for smoothing group and compute smoothing normals
-      std::map<int, vec3> smoothVertexNormals;
-      if (!regen_all_normals && (hasSmoothingGroup(shapes[s]) > 0)) {
-        std::cout << "Compute smoothingNormal for shape [" << s << "]" << std::endl;
-        computeSmoothingNormals(attrib, shapes[s], smoothVertexNormals);
+    /*
+      bool regen_all_normals = inattrib.normals.size() == 0;
+      tinyobj::attrib_t outattrib;
+      std::vector<tinyobj::shape_t> outshapes;
+      if (regen_all_normals) {
+        computeSmoothingShapes(inattrib, inshapes, outshapes, outattrib);
+        computeAllSmoothingNormals(outattrib, outshapes);
       }
 
-      for (size_t f = 0; f < shapes[s].mesh.indices.size() / 3; f++) {
-        tinyobj::index_t idx0 = shapes[s].mesh.indices[3 * f + 0];
-        tinyobj::index_t idx1 = shapes[s].mesh.indices[3 * f + 1];
-        tinyobj::index_t idx2 = shapes[s].mesh.indices[3 * f + 2];
+      std::vector<tinyobj::shape_t>& shapes = regen_all_normals ? outshapes : inshapes;
+      tinyobj::attrib_t& attrib = regen_all_normals ? outattrib : inattrib;*/
+    std::vector<tinyobj::shape_t> &shapes = inshapes;
+    tinyobj::attrib_t &attrib = inattrib;
+    bool regen_all_normals = false;
 
-        int current_material_id = shapes[s].mesh.material_ids[f];
+    while (gDrawObjects.size() - startIndex < shapes.size())
+    {
+      gDrawObjects.emplace_back();
+      glGenBuffers(1, &gDrawObjects.back().vb_id);
+    }
+    for (int i = startIndex + shapes.size() - 1; i < gDrawObjects.size(); ++i)
+    {
+      glDeleteBuffers(1, &gDrawObjects[i].vb_id);
+    }
 
-        if ((current_material_id < 0) ||
-            (current_material_id >= static_cast<int>(materials.size()))) {
-          // Invaid material ID. Use default material.
-          current_material_id =
-              materials.size() -
-              1;  // Default material is added to the last item in `materials`.
+    {
+      for (size_t s = 0; s < shapes.size(); s++)
+      {
+        DrawObject &o = gDrawObjects[startIndex + s];
+        std::vector<float> buffer; // pos(3float), normal(3float), color(3float)
+
+        // Check for smoothing group and compute smoothing normals
+        std::map<int, vec3> smoothVertexNormals;
+        if (!regen_all_normals && (hasSmoothingGroup(shapes[s]) > 0))
+        {
+          std::cout << "Compute smoothingNormal for shape [" << s << "]" << std::endl;
+          computeSmoothingNormals(attrib, shapes[s], smoothVertexNormals);
         }
-        // if (current_material_id >= materials.size()) {
-        //    std::cerr << "Invalid material index: " << current_material_id <<
-        //    std::endl;
-        //}
-        //
-        float diffuse[3];
-        for (size_t i = 0; i < 3; i++) {
-          diffuse[i] = materials[current_material_id].diffuse[i];
-        }
-        float tc[3][2];
-        if (attrib.texcoords.size() > 0) {
-          if ((idx0.texcoord_index < 0) || (idx1.texcoord_index < 0) ||
-              (idx2.texcoord_index < 0)) {
-            // face does not contain valid uv index.
+
+        for (size_t f = 0; f < shapes[s].mesh.indices.size() / 3; f++)
+        {
+          tinyobj::index_t idx0 = shapes[s].mesh.indices[3 * f + 0];
+          tinyobj::index_t idx1 = shapes[s].mesh.indices[3 * f + 1];
+          tinyobj::index_t idx2 = shapes[s].mesh.indices[3 * f + 2];
+
+          int current_material_id = shapes[s].mesh.material_ids[f];
+
+          if ((current_material_id < 0) ||
+              (current_material_id >= static_cast<int>(materials.size())))
+          {
+            // Invaid material ID. Use default material.
+            current_material_id =
+                materials.size() -
+                1; // Default material is added to the last item in `materials`.
+          }
+          // if (current_material_id >= materials.size()) {
+          //    std::cerr << "Invalid material index: " << current_material_id <<
+          //    std::endl;
+          //}
+          //
+          float diffuse[3];
+          for (size_t i = 0; i < 3; i++)
+          {
+            diffuse[i] = materials[current_material_id].diffuse[i];
+          }
+          float tc[3][2];
+          if (attrib.texcoords.size() > 0)
+          {
+            if ((idx0.texcoord_index < 0) || (idx1.texcoord_index < 0) ||
+                (idx2.texcoord_index < 0))
+            {
+              // face does not contain valid uv index.
+              tc[0][0] = 0.0f;
+              tc[0][1] = 0.0f;
+              tc[1][0] = 0.0f;
+              tc[1][1] = 0.0f;
+              tc[2][0] = 0.0f;
+              tc[2][1] = 0.0f;
+            }
+            else
+            {
+              assert(attrib.texcoords.size() >
+                     size_t(2 * idx0.texcoord_index + 1));
+              assert(attrib.texcoords.size() >
+                     size_t(2 * idx1.texcoord_index + 1));
+              assert(attrib.texcoords.size() >
+                     size_t(2 * idx2.texcoord_index + 1));
+
+              // Flip Y coord.
+              tc[0][0] = attrib.texcoords[2 * idx0.texcoord_index];
+              tc[0][1] = 1.0f - attrib.texcoords[2 * idx0.texcoord_index + 1];
+              tc[1][0] = attrib.texcoords[2 * idx1.texcoord_index];
+              tc[1][1] = 1.0f - attrib.texcoords[2 * idx1.texcoord_index + 1];
+              tc[2][0] = attrib.texcoords[2 * idx2.texcoord_index];
+              tc[2][1] = 1.0f - attrib.texcoords[2 * idx2.texcoord_index + 1];
+            }
+          }
+          else
+          {
             tc[0][0] = 0.0f;
             tc[0][1] = 0.0f;
             tc[1][0] = 0.0f;
             tc[1][1] = 0.0f;
             tc[2][0] = 0.0f;
             tc[2][1] = 0.0f;
-          } else {
-            assert(attrib.texcoords.size() >
-                   size_t(2 * idx0.texcoord_index + 1));
-            assert(attrib.texcoords.size() >
-                   size_t(2 * idx1.texcoord_index + 1));
-            assert(attrib.texcoords.size() >
-                   size_t(2 * idx2.texcoord_index + 1));
-
-            // Flip Y coord.
-            tc[0][0] = attrib.texcoords[2 * idx0.texcoord_index];
-            tc[0][1] = 1.0f - attrib.texcoords[2 * idx0.texcoord_index + 1];
-            tc[1][0] = attrib.texcoords[2 * idx1.texcoord_index];
-            tc[1][1] = 1.0f - attrib.texcoords[2 * idx1.texcoord_index + 1];
-            tc[2][0] = attrib.texcoords[2 * idx2.texcoord_index];
-            tc[2][1] = 1.0f - attrib.texcoords[2 * idx2.texcoord_index + 1];
-          }
-        } else {
-          tc[0][0] = 0.0f;
-          tc[0][1] = 0.0f;
-          tc[1][0] = 0.0f;
-          tc[1][1] = 0.0f;
-          tc[2][0] = 0.0f;
-          tc[2][1] = 0.0f;
-        }
-
-        float v[3][3];
-        for (int k = 0; k < 3; k++) {
-          int f0 = idx0.vertex_index;
-          int f1 = idx1.vertex_index;
-          int f2 = idx2.vertex_index;
-          assert(f0 >= 0);
-          assert(f1 >= 0);
-          assert(f2 >= 0);
-
-          v[0][k] = attrib.vertices[3 * f0 + k];
-          v[1][k] = attrib.vertices[3 * f1 + k];
-          v[2][k] = attrib.vertices[3 * f2 + k];
-          bmin[k] = std::min(v[0][k], bmin[k]);
-          bmin[k] = std::min(v[1][k], bmin[k]);
-          bmin[k] = std::min(v[2][k], bmin[k]);
-          bmax[k] = std::max(v[0][k], bmax[k]);
-          bmax[k] = std::max(v[1][k], bmax[k]);
-          bmax[k] = std::max(v[2][k], bmax[k]);
-        }
-
-        float n[3][3];
-        {
-          bool invalid_normal_index = false;
-          if (attrib.normals.size() > 0) {
-            int nf0 = idx0.normal_index;
-            int nf1 = idx1.normal_index;
-            int nf2 = idx2.normal_index;
-
-            if ((nf0 < 0) || (nf1 < 0) || (nf2 < 0)) {
-              // normal index is missing from this face.
-              invalid_normal_index = true;
-            } else {
-              for (int k = 0; k < 3; k++) {
-                assert(size_t(3 * nf0 + k) < attrib.normals.size());
-                assert(size_t(3 * nf1 + k) < attrib.normals.size());
-                assert(size_t(3 * nf2 + k) < attrib.normals.size());
-                n[0][k] = attrib.normals[3 * nf0 + k];
-                n[1][k] = attrib.normals[3 * nf1 + k];
-                n[2][k] = attrib.normals[3 * nf2 + k];
-              }
-            }
-          } else {
-            invalid_normal_index = true;
           }
 
-          if (invalid_normal_index && !smoothVertexNormals.empty()) {
-            // Use smoothing normals
+          float v[3][3];
+          for (int k = 0; k < 3; k++)
+          {
             int f0 = idx0.vertex_index;
             int f1 = idx1.vertex_index;
             int f2 = idx2.vertex_index;
+            assert(f0 >= 0);
+            assert(f1 >= 0);
+            assert(f2 >= 0);
 
-            if (f0 >= 0 && f1 >= 0 && f2 >= 0) {
-              n[0][0] = smoothVertexNormals[f0].v[0];
-              n[0][1] = smoothVertexNormals[f0].v[1];
-              n[0][2] = smoothVertexNormals[f0].v[2];
+            v[0][k] = attrib.vertices[3 * f0 + k];
+            v[1][k] = attrib.vertices[3 * f1 + k];
+            v[2][k] = attrib.vertices[3 * f2 + k];
+            bmin[k] = std::min(v[0][k], bmin[k]);
+            bmin[k] = std::min(v[1][k], bmin[k]);
+            bmin[k] = std::min(v[2][k], bmin[k]);
+            bmax[k] = std::max(v[0][k], bmax[k]);
+            bmax[k] = std::max(v[1][k], bmax[k]);
+            bmax[k] = std::max(v[2][k], bmax[k]);
+          }
 
-              n[1][0] = smoothVertexNormals[f1].v[0];
-              n[1][1] = smoothVertexNormals[f1].v[1];
-              n[1][2] = smoothVertexNormals[f1].v[2];
+          float n[3][3];
+          {
+            bool invalid_normal_index = false;
+            if (attrib.normals.size() > 0)
+            {
+              int nf0 = idx0.normal_index;
+              int nf1 = idx1.normal_index;
+              int nf2 = idx2.normal_index;
 
-              n[2][0] = smoothVertexNormals[f2].v[0];
-              n[2][1] = smoothVertexNormals[f2].v[1];
-              n[2][2] = smoothVertexNormals[f2].v[2];
+              if ((nf0 < 0) || (nf1 < 0) || (nf2 < 0))
+              {
+                // normal index is missing from this face.
+                invalid_normal_index = true;
+              }
+              else
+              {
+                for (int k = 0; k < 3; k++)
+                {
+                  assert(size_t(3 * nf0 + k) < attrib.normals.size());
+                  assert(size_t(3 * nf1 + k) < attrib.normals.size());
+                  assert(size_t(3 * nf2 + k) < attrib.normals.size());
+                  n[0][k] = attrib.normals[3 * nf0 + k];
+                  n[1][k] = attrib.normals[3 * nf1 + k];
+                  n[2][k] = attrib.normals[3 * nf2 + k];
+                }
+              }
+            }
+            else
+            {
+              invalid_normal_index = true;
+            }
 
-              invalid_normal_index = false;
+            if (invalid_normal_index && !smoothVertexNormals.empty())
+            {
+              // Use smoothing normals
+              int f0 = idx0.vertex_index;
+              int f1 = idx1.vertex_index;
+              int f2 = idx2.vertex_index;
+
+              if (f0 >= 0 && f1 >= 0 && f2 >= 0)
+              {
+                n[0][0] = smoothVertexNormals[f0].v[0];
+                n[0][1] = smoothVertexNormals[f0].v[1];
+                n[0][2] = smoothVertexNormals[f0].v[2];
+
+                n[1][0] = smoothVertexNormals[f1].v[0];
+                n[1][1] = smoothVertexNormals[f1].v[1];
+                n[1][2] = smoothVertexNormals[f1].v[2];
+
+                n[2][0] = smoothVertexNormals[f2].v[0];
+                n[2][1] = smoothVertexNormals[f2].v[1];
+                n[2][2] = smoothVertexNormals[f2].v[2];
+
+                invalid_normal_index = false;
+              }
+            }
+
+            if (invalid_normal_index)
+            {
+              // compute geometric normal
+              CalcNormal(n[0], v[0], v[1], v[2]);
+              n[1][0] = n[0][0];
+              n[1][1] = n[0][1];
+              n[1][2] = n[0][2];
+              n[2][0] = n[0][0];
+              n[2][1] = n[0][1];
+              n[2][2] = n[0][2];
             }
           }
 
-          if (invalid_normal_index) {
-            // compute geometric normal
-            CalcNormal(n[0], v[0], v[1], v[2]);
-            n[1][0] = n[0][0];
-            n[1][1] = n[0][1];
-            n[1][2] = n[0][2];
-            n[2][0] = n[0][0];
-            n[2][1] = n[0][1];
-            n[2][2] = n[0][2];
+          for (int k = 0; k < 3; k++)
+          {
+            buffer.push_back(v[k][0]);
+            buffer.push_back(v[k][1]);
+            buffer.push_back(v[k][2]);
+            buffer.push_back(n[k][0]);
+            buffer.push_back(n[k][1]);
+            buffer.push_back(n[k][2]);
+            // Combine normal and diffuse to get color.
+            float normal_factor = 0.2;
+            float diffuse_factor = 1 - normal_factor;
+            float c[3] = {n[k][0] * normal_factor + diffuse[0] * diffuse_factor,
+                          n[k][1] * normal_factor + diffuse[1] * diffuse_factor,
+                          n[k][2] * normal_factor + diffuse[2] * diffuse_factor};
+            float len2 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+            if (len2 > 0.0f)
+            {
+              float len = sqrtf(len2);
+
+              c[0] /= len;
+              c[1] /= len;
+              c[2] /= len;
+            }
+            buffer.push_back(c[0] * 0.5 + 0.5);
+            buffer.push_back(c[1] * 0.5 + 0.5);
+            buffer.push_back(c[2] * 0.5 + 0.5);
+
+            buffer.push_back(tc[k][0]);
+            buffer.push_back(tc[k][1]);
           }
         }
 
-        for (int k = 0; k < 3; k++) {
-          buffer.push_back(v[k][0]);
-          buffer.push_back(v[k][1]);
-          buffer.push_back(v[k][2]);
-          buffer.push_back(n[k][0]);
-          buffer.push_back(n[k][1]);
-          buffer.push_back(n[k][2]);
-          // Combine normal and diffuse to get color.
-          float normal_factor = 0.2;
-          float diffuse_factor = 1 - normal_factor;
-          float c[3] = {n[k][0] * normal_factor + diffuse[0] * diffuse_factor,
-                        n[k][1] * normal_factor + diffuse[1] * diffuse_factor,
-                        n[k][2] * normal_factor + diffuse[2] * diffuse_factor};
-          float len2 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
-          if (len2 > 0.0f) {
-            float len = sqrtf(len2);
+        // o.vb_id = 0;
+        o.numTriangles = 0;
 
-            c[0] /= len;
-            c[1] /= len;
-            c[2] /= len;
-          }
-          buffer.push_back(c[0] * 0.5 + 0.5);
-          buffer.push_back(c[1] * 0.5 + 0.5);
-          buffer.push_back(c[2] * 0.5 + 0.5);
+        // OpenGL viewer does not support texturing with per-face material.
+        if (shapes[s].mesh.material_ids.size() > 0 &&
+            shapes[s].mesh.material_ids.size() > s)
+        {
+          o.material_id = shapes[s].mesh.material_ids[0]; // use the material ID
+                                                          // of the first face.
+        }
+        else
+        {
+          o.material_id = materials.size() - 1; // = ID for default material.
+        }
+        printf("shape[%d] material_id %d\n", int(s), int(o.material_id));
 
-          buffer.push_back(tc[k][0]);
-          buffer.push_back(tc[k][1]);
+        if (buffer.size() > 0)
+        {
+          // glGenBuffers(1, &o.vb_id);
+          glBindBuffer(GL_ARRAY_BUFFER, o.vb_id);
+          glBufferData(GL_ARRAY_BUFFER, buffer.size() * sizeof(float),
+                       &buffer.at(0), GL_STATIC_DRAW);
+          o.numTriangles = buffer.size() / (3 + 3 + 3 + 2) /
+                           3; // 3:vtx, 3:normal, 3:col, 2:texcoord
+
+          printf("shape[%d] # of triangles = %d\n", static_cast<int>(s),
+                 o.numTriangles);
         }
       }
-
-      // o.vb_id = 0;
-      o.numTriangles = 0;
-
-      // OpenGL viewer does not support texturing with per-face material.
-      if (shapes[s].mesh.material_ids.size() > 0 &&
-          shapes[s].mesh.material_ids.size() > s) {
-        o.material_id = shapes[s].mesh.material_ids[0];  // use the material ID
-                                                         // of the first face.
-      } else {
-        o.material_id = materials.size() - 1;  // = ID for default material.
-      }
-      printf("shape[%d] material_id %d\n", int(s), int(o.material_id));
-
-      if (buffer.size() > 0) {
-        // glGenBuffers(1, &o.vb_id);
-        glBindBuffer(GL_ARRAY_BUFFER, o.vb_id);
-        glBufferData(GL_ARRAY_BUFFER, buffer.size() * sizeof(float),
-                     &buffer.at(0), GL_STATIC_DRAW);
-        o.numTriangles = buffer.size() / (3 + 3 + 3 + 2) /
-                         3;  // 3:vtx, 3:normal, 3:col, 2:texcoord
-
-        printf("shape[%d] # of triangles = %d\n", static_cast<int>(s),
-               o.numTriangles);
-      }
-
     }
-  }
 
-  printf("bmin = %f, %f, %f\n", bmin[0], bmin[1], bmin[2]);
-  printf("bmax = %f, %f, %f\n", bmax[0], bmax[1], bmax[2]);
-
+    printf("bmin = %f, %f, %f\n", bmin[0], bmin[1], bmin[2]);
+    printf("bmax = %f, %f, %f\n", bmax[0], bmax[1], bmax[2]);
   };
 
   // convertObj(nullptr);
@@ -1133,11 +1282,11 @@ int main(int argc, char** argv) {
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   ImPlot::CreateContext();
-  ImGuiIO& io = ImGui::GetIO();
+  ImGuiIO &io = ImGui::GetIO();
   ImFont *font1 = io.Fonts->AddFontFromFileTTF("imgui/fonts/MonaspaceNeon.ttf", 20.0f);
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
-  const char* glsl_version = "#version 130";
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;  // Enable Gamepad Controls
+  const char *glsl_version = "#version 130";
 
   // Setup Dear ImGui style
   ImGui::StyleColorsDark();
@@ -1171,6 +1320,8 @@ int main(int argc, char** argv) {
   std::vector<std::vector<float>> numVs(solvers.size());
   bool showGraph = false;
   bool record = false;
+  bool saveImage = false;
+  int screenshotCount = 0;
 
   for (int i = 0; i < solvers.size(); ++i)
     solverNames[i] = solvers[i]->getName();
@@ -1180,17 +1331,19 @@ int main(int argc, char** argv) {
   static int curModelIndex = -1;
   const char *modelPaths[100];
   std::string folderPath = "../source/model";
-  for (const auto &entry: std::filesystem::directory_iterator(folderPath))
+  for (const auto &entry : std::filesystem::directory_iterator(folderPath))
   {
     int len = strlen(entry.path().c_str());
-    if (memcmp(entry.path().c_str()+(len-4), ".obj", 4)) continue;
+    if (memcmp(entry.path().c_str() + (len - 4), ".obj", 4))
+      continue;
     char *path = new char[100];
     strcpy(path, entry.path().c_str());
     modelPaths[modelNums++] = path;
   }
   // base_dir = GetBaseDir(folderPath);
   base_dir = folderPath;
-  if (base_dir.empty()) {
+  if (base_dir.empty())
+  {
     base_dir = ".";
   }
 #ifdef _WIN32
@@ -1199,7 +1352,8 @@ int main(int argc, char** argv) {
   base_dir += "/";
 #endif
 
-  while (glfwWindowShouldClose(window) == GL_FALSE) {
+  while (glfwWindowShouldClose(window) == GL_FALSE)
+  {
     glfwPollEvents();
 
     // Start the Dear ImGui frame
@@ -1207,163 +1361,172 @@ int main(int argc, char** argv) {
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-
     // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
     /*
     if (show_demo_window)*/
-        // ImGui::ShowDemoWindow(&show_demo_window);
+    // ImGui::ShowDemoWindow(&show_demo_window);
 
     // 2. Show a simple window that we create ourselves. We use a Begin/End pair to create a named window.
     {
-        static float f = 0.0f;
-        static int counter = 0;
+      static float f = 0.0f;
+      static int counter = 0;
 
-        ImGui::Begin("CG-Mesh");   
-        ImGui::PushFont(font1);
+      ImGui::Begin("CG-Mesh");
+      ImGui::PushFont(font1);
 
-        IMGUI_DEMO_MARKER("Algorithms");
-        if (ImGui::CollapsingHeader("Alogrithms"))
+      IMGUI_DEMO_MARKER("Algorithms");
+      if (ImGui::CollapsingHeader("Alogrithms"))
+      {
+        std::string text = "Choose Algorithm:\n";
+        if (curSolverIndex != oldSolverIndex)
         {
-          std::string text = "Choose Algorithm:\n";
-          if (curSolverIndex != oldSolverIndex)
-          {
-            refresh = true;
-            oldSolverIndex = curSolverIndex;
-          }
-          if (curSolverIndex >= 0 && curSolverIndex < modelNums)
-          {
-            text += curSolver->getName();
-          } else
-          {
-            text += "None";
-          }
-          ImGui::ListBox(text.c_str(), &curSolverIndex, solverNames, solvers.size(), 5);
+          refresh = true;
+          oldSolverIndex = curSolverIndex;
+        }
+        if (curSolverIndex >= 0 && curSolverIndex < modelNums)
+        {
+          text += curSolver->getName();
+        }
+        else
+        {
+          text += "None";
+        }
+        ImGui::ListBox(text.c_str(), &curSolverIndex, solverNames, solvers.size(), 5);
 
-          // show params config page(if any)
+        // show params config page(if any)
+        if (curSolverIndex >= 0 && curSolverIndex < solvers.size())
+        {
+          curSolver = solvers[curSolverIndex];
+          fltParams = curSolver->getFltParamList();
+          intParams = curSolver->getIntParamList();
+          if (!fltParams.empty() || !intParams.empty())
+            showParamConfig = true;
+          else
+            showParamConfig = false;
+        }
+
+        if (running)
+        {
+          if (solvers[curSolverIndex]->finMtx.try_lock())
+          {
+            if (solvers[curSolverIndex]->hasFinished && solvers[curSolverIndex]->sourceMtx.try_lock())
+            {
+              drawCall();
+              algThread.join();
+              running = false;
+              solvers[curSolverIndex]->sourceMtx.unlock();
+              std::cout << "+++algorithm(" << solvers[curSolverIndex]->getName() << ") complete+++\n";
+            }
+            solvers[curSolverIndex]->finMtx.unlock();
+          }
+          if (solvers[curSolverIndex]->updateMtx.try_lock())
+          {
+            if (solvers[curSolverIndex]->update && solvers[curSolverIndex]->sourceMtx.try_lock())
+            {
+              drawCall();
+              solvers[curSolverIndex]->sourceMtx.unlock();
+              solvers[curSolverIndex]->update = false;
+            }
+            solvers[curSolverIndex]->updateMtx.unlock();
+          }
+        }
+        // run button
+        if (ImGui::Button("Run"))
+        {
           if (curSolverIndex >= 0 && curSolverIndex < solvers.size())
           {
-            curSolver = solvers[curSolverIndex];
-            fltParams = curSolver->getFltParamList();
-            intParams = curSolver->getIntParamList();
-            if (!fltParams.empty() || !intParams.empty())
-              showParamConfig = true;
-            else
-              showParamConfig = false;
+            if (!algThread.joinable())
+            {
+              solvers[curSolverIndex]->hasFinished = false;
+              algThread = std::thread(convertObj, solvers[curSolverIndex]);
+              running = true;
+            }
           }
 
-          if (running)
+          if (record)
           {
-            if (solvers[curSolverIndex]->finMtx.try_lock())
-            {
-              if (solvers[curSolverIndex]->hasFinished && solvers[curSolverIndex]->sourceMtx.try_lock())
-              {
-                drawCall();
-                algThread.join();
-                running = false;
-                solvers[curSolverIndex]->sourceMtx.unlock();
-                std::cout << "+++algorithm(" << solvers[curSolverIndex]->getName() << ") complete+++\n";
-              }
-              solvers[curSolverIndex]->finMtx.unlock();
-            }
-            if (solvers[curSolverIndex]->updateMtx.try_lock())
-            {
-              if (solvers[curSolverIndex]->update && solvers[curSolverIndex]->sourceMtx.try_lock())
-              {
-                drawCall();
-                solvers[curSolverIndex]->sourceMtx.unlock();
-                solvers[curSolverIndex]->update = false;
-              }
-              solvers[curSolverIndex]->updateMtx.unlock();
-            }
+            long long numCur = 0;
+            for (auto shape : inshapes)
+              numCur += shape.mesh.indices.size() / 3;
+            numFs[curSolverIndex].push_back(log(numCur));
+            // std::cout << "numcur: " << numCur << "log: " << log(numCur) << "back: " << numFs[curSolverIndex].back() << "\n";
+            numVs[curSolverIndex].push_back(log(inattrib.vertices.size()));
           }
-          // run button
-          if (ImGui::Button("Run"))
-          {
-            if (curSolverIndex >= 0 && curSolverIndex < solvers.size())
-            {
-              if (!algThread.joinable())
-              {
-                solvers[curSolverIndex]->hasFinished = false;
-                algThread = std::thread(convertObj, solvers[curSolverIndex]);
-                running = true;
-              }
-            }
-
-            if (record)
-            {
-              long long numCur = 0;
-              for (auto shape: inshapes)
-                numCur += shape.mesh.indices.size() / 3;
-              numFs[curSolverIndex].push_back(log(numCur));
-              // std::cout << "numcur: " << numCur << "log: " << log(numCur) << "back: " << numFs[curSolverIndex].back() << "\n";
-              numVs[curSolverIndex].push_back(log(inattrib.vertices.size()));
-            }
-          }
-          // record button
-          if (!record)
-          {
-            if (ImGui::Button("Start Record"))
-            {
-              record = true;
-            }
-          } else
-          {
-            if (ImGui::Button("Stop Record"))
-              record = false;
-          }
-
-          ImGui::Checkbox("Display Graph", &showGraph);
         }
-
-        if (ImGui::CollapsingHeader("Model"))
+        // record button
+        if (!record)
         {
-          std::string text = "Choose Model:\n";
-          if (curModelIndex >= 0 && curModelIndex < modelNums)
+          if (ImGui::Button("Start Record"))
           {
-            text += modelPaths[curModelIndex];
-          } else
-          {
-            text += "None";
+            record = true;
           }
-
-          ImGui::ListBox(text.c_str(), &curModelIndex, modelPaths, modelNums, 15);
-
-
-          if (ImGui::Button("Load/Reload"))
-          {
-            tinyobj::LoadObj(&inattrib, &inshapes, &materials, &warn, &err, modelPaths[curModelIndex], base_dir.c_str());
-            if (!warn.empty()) {
-              std::cout << "WARN: " << warn << std::endl;
-            }
-            if (!err.empty()) {
-              std::cerr << err << std::endl;
-            }
-            std::thread t(convertObj, nullptr);
-            t.join();
-            drawCall();
-            float maxExtent = 0.5f * (bmax[0] - bmin[0]);
-            if (maxExtent < 0.5f * (bmax[1] - bmin[1])) {
-              maxExtent = 0.5f * (bmax[1] - bmin[1]);
-            }
-            if (maxExtent < 0.5f * (bmax[2] - bmin[2])) {
-              maxExtent = 0.5f * (bmax[2] - bmin[2]);
-            }
-          }
-          long long numCur0 = 0;
-          for (auto shape: inshapes)
-            numCur0 += shape.mesh.indices.size() / 3;
-          std::ostringstream fsInfo, vtxInfo;
-          fsInfo << "number of faces: " << numCur0;
-          vtxInfo << "number of vertices: " << inattrib.vertices.size() / 3;
-          ImGui::Text(fsInfo.str().c_str());
-          ImGui::Text(vtxInfo.str().c_str());
-          ImGui::SliderFloat("Resize", &resize, 0.0f, 4.0f);
+        }
+        else
+        {
+          if (ImGui::Button("Stop Record"))
+            record = false;
         }
 
+        if (ImGui::Button("Save Screenshot"))
+        {
+          saveImage = true;
+        }
 
-        ImGui::PopFont();
+        ImGui::Checkbox("Display Graph", &showGraph);
+      }
 
-        ImGui::End();
+      if (ImGui::CollapsingHeader("Model"))
+      {
+        std::string text = "Choose Model:\n";
+        if (curModelIndex >= 0 && curModelIndex < modelNums)
+        {
+          text += modelPaths[curModelIndex];
+        }
+        else
+        {
+          text += "None";
+        }
+
+        ImGui::ListBox(text.c_str(), &curModelIndex, modelPaths, modelNums, 15);
+
+        if (ImGui::Button("Load/Reload"))
+        {
+          tinyobj::LoadObj(&inattrib, &inshapes, &materials, &warn, &err, modelPaths[curModelIndex], base_dir.c_str());
+          if (!warn.empty())
+          {
+            std::cout << "WARN: " << warn << std::endl;
+          }
+          if (!err.empty())
+          {
+            std::cerr << err << std::endl;
+          }
+          std::thread t(convertObj, nullptr);
+          t.join();
+          drawCall();
+          float maxExtent = 0.5f * (bmax[0] - bmin[0]);
+          if (maxExtent < 0.5f * (bmax[1] - bmin[1]))
+          {
+            maxExtent = 0.5f * (bmax[1] - bmin[1]);
+          }
+          if (maxExtent < 0.5f * (bmax[2] - bmin[2]))
+          {
+            maxExtent = 0.5f * (bmax[2] - bmin[2]);
+          }
+        }
+        long long numCur0 = 0;
+        for (auto shape : inshapes)
+          numCur0 += shape.mesh.indices.size() / 3;
+        std::ostringstream fsInfo, vtxInfo;
+        fsInfo << "number of faces: " << numCur0;
+        vtxInfo << "number of vertices: " << inattrib.vertices.size() / 3;
+        ImGui::Text(fsInfo.str().c_str());
+        ImGui::Text(vtxInfo.str().c_str());
+        ImGui::SliderFloat("Resize", &resize, 0.0f, 4.0f);
+      }
+
+      ImGui::PopFont();
+
+      ImGui::End();
     }
 
     if (showGraph)
@@ -1374,11 +1537,12 @@ int main(int argc, char** argv) {
         ImPlot::SetupAxes("step", "ln(numFs)");
         for (int i = 0; i < solvers.size(); ++i)
         {
-          if (numFs[i].empty()) continue;
+          if (numFs[i].empty())
+            continue;
           std::vector<float> x;
           for (int j = 0; j < numFs[i].size(); ++j)
             x.push_back(j);
-          ImPlot::PlotLine(solvers[i]->getName(), (float*)&x[0], (float*)&numFs[i][0], numFs[i].size());
+          ImPlot::PlotLine(solvers[i]->getName(), (float *)&x[0], (float *)&numFs[i][0], numFs[i].size());
         }
         ImPlot::EndPlot();
       }
@@ -1387,19 +1551,20 @@ int main(int argc, char** argv) {
         ImPlot::SetupAxes("step", "ln(numVtx)");
         for (int i = 0; i < solvers.size(); ++i)
         {
-          if (numVs[i].empty()) continue;
+          if (numVs[i].empty())
+            continue;
           std::vector<float> x;
           for (int j = 0; j < numVs[i].size(); ++j)
             x.push_back(j);
-          ImPlot::PlotLine(solvers[i]->getName(), (float*)&x[0], (float*)&numVs[i][0], numVs[i].size());
+          ImPlot::PlotLine(solvers[i]->getName(), (float *)&x[0], (float *)&numVs[i][0], numVs[i].size());
         }
         ImPlot::EndPlot();
       }
       if (ImGui::Button("Clear"))
       {
-        for (auto &data: numFs)
+        for (auto &data : numFs)
           data.clear();
-        for (auto &data: numVs)
+        for (auto &data : numVs)
           data.clear();
       }
       ImGui::End();
@@ -1476,6 +1641,18 @@ int main(int argc, char** argv) {
                  -0.5 * (bmax[2] + bmin[2]));
 
     Draw(gDrawObjects, materials, textures);
+
+    if (saveImage)
+    {
+      std::string solverName = "original";
+      if (curSolverIndex >= 0 && curSolverIndex < solvers.size())
+      {
+        solverName = solvers[curSolverIndex]->getName();
+      }
+      std::string filename = "screenshot_" + solverName + "_" + std::to_string(screenshotCount++) + ".png";
+      SaveScreenshot(window, filename.c_str());
+      saveImage = false;
+    }
 
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     glfwSwapBuffers(window);

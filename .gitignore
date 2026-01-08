@@ -1,2 +1,5 @@
 build
 .vscode
+doc/
+.gitignore
+CLAUDE.md
